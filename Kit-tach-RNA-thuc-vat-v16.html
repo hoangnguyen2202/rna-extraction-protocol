@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quy Trình Tách Chiết RNA Thực Vật Tương Tác v16</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Library for creating Excel files -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F7F4;
+            color: #403d39;
+        }
+        .nav-button {
+            transition: all 0.3s ease;
+        }
+        .nav-button.active {
+            background-color: #0077b6;
+            color: #ffffff;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .step-card {
+            transition: all 0.3s ease;
+            border-left-width: 4px;
+        }
+        .step-card.completed {
+            border-left-color: #2a9d8f;
+            background-color: #f0fdfa;
+        }
+        .step-card.completed .step-title {
+            text-decoration: line-through;
+            color: #52796f;
+        }
+        .illustration-container {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+        .arrow-icon {
+            font-size: 2rem;
+            color: #03045e;
+            margin: 0 1rem;
+        }
+        .plant-cell { width: 100px; height: 100px; border: 4px solid #4d7c0f; border-radius: 20% 40%; position: relative; background: linear-gradient(135deg, #a3e635, #84cc16); }
+        .plant-cell-broken { border-style: dashed; border-color: #dc2626; background: none; }
+        .rna-strand { width: 4px; height: 20px; background: #ef4444; border-radius: 2px; position: absolute; animation: float 3s ease-in-out infinite; }
+        .protein-blob { width: 20px; height: 20px; background-color: #7c2d12; border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; position: absolute; }
+        .rnase-enzyme { width: 25px; height: 25px; background: #f97316; border-radius: 50% 30% 40% 60%; position: absolute; }
+        .rnase-denatured { border-radius: 10%; transform: scale(0.8); opacity: 0.5; background: #78716c; }
+        .guscn-molecule { width: 12px; height: 12px; background: #6366f1; border-radius: 50%; }
+        .silica-surface { width: 100%; height: 40px; background-color: #e0e7ff; border-top: 3px dashed #a5b4fc; position: relative; overflow: hidden; }
+        .water-molecule { width: 8px; height: 8px; background-color: #0ea5e9; border-radius: 50%; }
+        .impurity-particle { width: 8px; height: 8px; background-color: #a16207; border-radius: 2px; }
+        .chemical-list-item, .equipment-list-item { cursor: pointer; padding: 0.75rem 1rem; border-radius: 0.375rem; transition: background-color 0.2s ease-in-out; }
+        .chemical-list-item:hover, .equipment-list-item:hover { background-color: #eef2ff; }
+        .chemical-list-item.active, .equipment-list-item.active { background-color: #4338ca; color: white; font-weight: 600; }
+        .ghs-pictogram { width: 80px; height: 80px; }
+        #results-table-container { overflow-x: auto; }
+        #results-table td, #results-table th { border: 1px solid #e5e7eb; padding: 0.5rem; white-space: nowrap; }
+        #results-table th { background-color: #f9fafb; }
+        .timer-display { font-size: 2rem; font-weight: bold; color: #0077b6; }
+        .status-badge { padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+        .status-green { background-color: #dcfce7; color: #166534; }
+        .status-yellow { background-color: #fef9c3; color: #854d0e; }
+        .status-red { background-color: #fee2e2; color: #991b1b; }
+        .quality-low { background-color: #fee2e2 !important; color: #991b1b !important; }
+        .quality-warn { background-color: #fef9c3 !important; color: #854d0e !important; }
+        .comment-cell ul { list-style-position: inside; padding-left: 0.5rem; }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-5px); } 100% { transform: translateY(0px); } }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8 max-w-7xl">
+        
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-[#023e8a]">Quy Trình Tách Chiết RNA Thực Vật</h1>
+            <p class="mt-2 text-lg text-gray-600">
+                Người soạn thảo: Bùi Hoàng Nguyễn<br>
+                Chức danh: Kỹ sư Nghiên cứu Vi sinh
+            </p>
+        </header>
+
+        <nav class="flex flex-wrap justify-center gap-2 sm:gap-4 mb-8">
+            <button data-tab="overview" class="nav-button active py-2 px-4 rounded-full font-semibold bg-white shadow-sm">🔬 Tổng Quan</button>
+            <button data-tab="chemicals" class="nav-button py-2 px-4 rounded-full font-semibold bg-white shadow-sm">🧪 Hóa Chất</button>
+            <button data-tab="procedure" class="nav-button py-2 px-4 rounded-full font-semibold bg-white shadow-sm">⚙️ Quy Trình</button>
+            <button data-tab="equipment" class="nav-button py-2 px-4 rounded-full font-semibold bg-white shadow-sm">🔌 Vật tư & Thiết bị</button>
+            <button data-tab="inventory" class="nav-button py-2 px-4 rounded-full font-semibold bg-white shadow-sm">📦 Tồn Kho</button>
+            <button data-tab="mechanism" class="nav-button py-2 px-4 rounded-full font-semibold bg-white shadow-sm">💡 Cơ Chế</button>
+            <button data-tab="tools" class="nav-button py-2 px-4 rounded-full font-semibold bg-white shadow-sm">⏱️ Công cụ & Hẹn giờ</button>
+            <button data-tab="troubleshooting" class="nav-button py-2 px-4 rounded-full font-semibold bg-white shadow-sm">🛠️ Xử lý sự cố</button>
+            <button data-tab="interpretation" class="nav-button py-2 px-4 rounded-full font-semibold bg-white shadow-sm">📈 Diễn giải KQ</button>
+            <button data-tab="safety" class="nav-button py-2 px-4 rounded-full font-semibold bg-white shadow-sm">🛡️ An Toàn</button>
+            <button data-tab="results" class="nav-button py-2 px-4 rounded-full font-semibold bg-white shadow-sm">📊 Kết Quả</button>
+        </nav>
+
+        <main>
+            <!-- Overview Section -->
+            <section id="overview" class="content-section active bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold mb-4 text-[#0077b6]">1. Nguyên tắc chung</h2>
+                <p class="mb-4 text-gray-700">Ứng dụng này cung cấp một quy trình chi tiết để tách chiết RNA tổng số từ các mẫu thực vật. Phương pháp này sử dụng cột silica để thu hồi RNA tinh sạch, phù hợp cho các ứng dụng sinh học phân tử downstream như RT-qPCR, giải trình tự RNA, v.v.</p>
+                <div class="grid md:grid-cols-4 gap-4 text-center">
+                    <div class="bg-blue-50 p-4 rounded-lg"><h3 class="font-bold text-lg text-blue-800">Ly giải</h3><p class="text-sm text-blue-700 mt-1">Phá vỡ tế bào bằng lực cơ học và hóa chất (đệm ly giải) để giải phóng RNA và bất hoạt RNase.</p></div>
+                    <div class="bg-red-50 p-4 rounded-lg"><h3 class="font-bold text-lg text-red-800">Loại tạp chất</h3><p class="text-sm text-red-700 mt-1">Sử dụng đệm tủa đặc hiệu để loại bỏ protein, polysaccharides và các mảnh vỡ tế bào.</p></div>
+                    <div class="bg-green-50 p-4 rounded-lg"><h3 class="font-bold text-lg text-green-800">Gắn & Rửa</h3><p class="text-sm text-green-700 mt-1">Liên kết chọn lọc RNA lên màng silica trong môi trường cồn và muối cao, sau đó rửa trôi các tạp chất còn lại.</p></div>
+                    <div class="bg-yellow-50 p-4 rounded-lg"><h3 class="font-bold text-lg text-yellow-800">Thu nhận</h3><p class="text-sm text-yellow-700 mt-1">Rửa trôi RNA tinh sạch ra khỏi cột bằng dung dịch có nồng độ muối thấp.</p></div>
+                </div>
+            </section>
+            <!-- Chemicals Section -->
+            <section id="chemicals" class="content-section bg-white p-6 rounded-lg shadow-md">
+                <!-- Password Prompt -->
+                <div id="chemical-password-prompt" class="text-center py-8">
+                    <h2 class="text-2xl font-bold mb-4 text-[#0077b6]">Yêu cầu quyền truy cập</h2>
+                    <p class="mb-4 text-gray-600">Vui lòng nhập mật khẩu để xem nội dung hóa chất.</p>
+                    <div class="max-w-xs mx-auto">
+                        <input type="password" id="chemical-password-input" class="w-full p-2 border border-gray-300 rounded-md text-center" placeholder="******" onkeydown="if(event.key==='Enter') checkChemicalPassword()">
+                        <button onclick="checkChemicalPassword()" class="mt-4 w-full bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition duration-300">Xác nhận</button>
+                        <p id="password-error" class="text-red-500 text-sm mt-2 h-4"></p>
+                    </div>
+                </div>
+            
+                <!-- Actual Content (hidden by default) -->
+                <div id="chemical-content" style="display: none;">
+                    <h2 class="text-2xl font-bold mb-4 text-[#0077b6]">2. Hóa chất và cách pha chế</h2>
+                    <p class="mb-6 text-gray-700">Chuẩn bị đầy đủ các hóa chất sau. Sử dụng công cụ tính toán để điều chỉnh thể tích cần pha. Nhấp vào từng mục để xem chi tiết.</p>
+                    <div class="bg-gray-50 p-4 rounded-lg shadow-inner mb-6 text-center">
+                        <label for="volume-calculator" class="font-semibold text-slate-700">Tính toán cho thể tích cuối cùng:</label>
+                        <input type="number" id="volume-calculator" value="10" min="1" class="mt-2 w-32 p-2 border border-slate-300 rounded-md text-center focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <span class="ml-2 text-slate-600">ml</span>
+                    </div>
+                    <div class="space-y-4" id="accordion-chemicals"></div>
+                </div>
+            </section>
+            <!-- Procedure Section -->
+            <section id="procedure" class="content-section">
+                 <h2 class="text-2xl font-bold mb-4 text-[#0077b6]">3. Quy trình thực hiện từng bước</h2>
+                 <p class="mb-6 text-gray-700">Làm theo các bước dưới đây. Đánh dấu vào ô vuông để theo dõi tiến độ của bạn.</p>
+                 <div class="space-y-4" id="procedure-steps"></div>
+            </section>
+            
+            <!-- Equipment Section -->
+            <section id="equipment" class="content-section bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold mb-4 text-[#0077b6]">4. Vật tư & Thiết bị</h2>
+                <p class="mb-6 text-gray-700">Chọn một thiết bị từ danh sách bên trái để xem vai trò và cách sử dụng trong quy trình này.</p>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="md:col-span-1 bg-gray-50 p-4 rounded-lg border">
+                        <h3 class="font-semibold mb-3 text-gray-800">Thiết bị chính</h3>
+                        <ul id="equipment-list" class="space-y-1"></ul>
+                        <h3 class="font-semibold mb-3 mt-6 text-gray-800">Vật tư tiêu hao</h3>
+                        <ul id="consumables-list" class="space-y-2 text-sm text-gray-700 list-disc list-inside">
+                        </ul>
+                    </div>
+                    <div id="equipment-details" class="md:col-span-2 p-4 rounded-lg flex items-center justify-center bg-gray-50 border min-h-[300px]">
+                         <p class="text-gray-500">Vui lòng chọn một thiết bị để xem chi tiết.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Inventory Section -->
+            <section id="inventory" class="content-section bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold mb-4 text-[#0077b6]">5. Quản lý Tồn kho Hóa chất</h2>
+                <p class="mb-6 text-gray-700">
+                    Theo dõi tồn kho hóa chất được cập nhật tự động từ Google Sheets. 
+                    <br>
+                    <span class="text-sm text-blue-600 font-medium">
+                        (Nguồn dữ liệu: <a href="https://docs.google.com/spreadsheets/d/1rI6K4x0V1-2sHhgF4onffcxrldtHnpQdX3JZA89LK5I/edit" target="_blank" class="underline">Google Sheet Tồn Kho</a>)
+                    </span>
+                </p>
+                <div class="mb-4">
+                    <input type="text" id="inventory-search" class="w-full md:w-1/2 p-2 border border-gray-300 rounded-md" placeholder="🔍 Tìm kiếm hóa chất theo mã số, tên hoặc CAS...">
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+                            <tr>
+                                <th class="p-3">Mã số</th>
+                                <th class="p-3">Tên sản phẩm</th>
+                                <th class="p-3">CAS</th>
+                                <th class="p-3">Nhà cung cấp</th>
+                                <th class="p-3">Đơn vị tính</th>
+                                <th class="p-3 text-center">Đơn giá</th>
+                                <th class="p-3 text-center">Số lượng tồn</th>
+                                <th class="p-3 text-center">Tình trạng</th>
+                                <th class="p-3 text-center">Vị trí lưu trữ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-table-body">
+                            <!-- Dữ liệu tồn kho sẽ được tải tự động từ Google Sheets và hiển thị ở đây -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <!-- Mechanism Section -->
+            <section id="mechanism" class="content-section bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold mb-4 text-[#0077b6]">6. Cơ chế hoạt động</h2>
+                <p class="mb-6 text-gray-700">Mỗi giai đoạn trong quy trình đều dựa trên các nguyên tắc hóa sinh cụ thể để đảm bảo RNA được tách chiết hiệu quả và tinh sạch.</p>
+                <div class="space-y-8">
+                    <div class="p-4 border rounded-lg"><h3 class="text-xl font-semibold text-gray-800 border-l-4 border-blue-500 pl-3">1. Ly giải tế bào và Bất hoạt RNase</h3><p class="mt-2 text-gray-700">Bước đầu tiên là giải phóng RNA khỏi tế bào và bảo vệ nó khỏi các enzyme phân hủy (RNase). Đệm ly giải (PRL Buffer) chứa các thành phần mạnh mẽ để thực hiện điều này.</p><div class="illustration-container"><h4 class="font-semibold text-center text-gray-700 mb-2">Minh họa: Phá vỡ tế bào và bất hoạt RNase</h4><div class="flex items-center justify-center gap-2 md:gap-4"><div class="text-center"><div class="plant-cell mx-auto flex items-center justify-center"><div class="rnase-enzyme" style="top: 20px; left: 20px;"></div><div class="w-10 h-10 bg-green-900/50 rounded-full"></div></div><p class="text-sm mt-1">Tế bào & RNase</p></div><div class="text-2xl font-bold text-gray-500">+</div><div class="text-center"><div class="guscn-molecule mx-auto"></div><p class="text-sm mt-1">PRL Buffer</p></div><div class="arrow-icon">→</div><div class="text-center"><div class="plant-cell-broken w-[100px] h-[100px] mx-auto flex items-center justify-center relative"><div class="rna-strand" style="top: 25px; left: 30px; transform: rotate(20deg);"></div><div class="rna-strand" style="top: 55px; left: 50px; transform: rotate(-30deg);"></div><div class="rnase-enzyme rnase-denatured" style="top: 35px; left: 60px;"></div></div><p class="text-sm mt-1">RNA được giải phóng<br>RNase bị bất hoạt</p></div></div></div></div>
+                    <div class="p-4 border rounded-lg"><h3 class="text-xl font-semibold text-gray-800 border-l-4 border-red-500 pl-3">2. Tủa Tạp Chất</h3><p class="mt-2 text-gray-700">Sau khi ly giải, dung dịch chứa RNA, protein, polysaccharides và các mảnh vỡ tế bào. Đệm tủa (PRP Buffer) với nồng độ muối cao (KCl, NH4Cl) sẽ làm giảm độ hòa tan của protein và polysaccharides, khiến chúng kết tủa lại. Ly tâm sẽ lắng các tủa này xuống đáy, trong khi RNA vẫn hòa tan trong dịch nổi.</p><div class="illustration-container"><h4 class="font-semibold text-center text-gray-700 mb-2">Minh họa: Tủa Protein và Polysaccharides</h4><div class="flex items-center justify-center gap-2 md:gap-4"><div class="text-center"><div class="w-24 h-24 bg-blue-100 rounded-lg relative overflow-hidden p-2"><div class="rna-strand w-2 h-8" style="top: 20%; left: 30%;"></div><div class="protein-blob" style="top: 50%; left: 60%;"></div><div class="impurity-particle w-4 h-4" style="top: 30%; left: 70%;"></div></div><p class="text-sm mt-1">Hỗn hợp sau ly giải</p></div><div class="arrow-icon">→</div><div class="text-center"><div class="w-24 h-24 bg-blue-100 rounded-lg relative p-2"><div class="rna-strand w-2 h-8" style="top: 20%; left: 30%;"></div><div class="absolute bottom-1 left-1/2 -translate-x-1/2 w-16 h-4 bg-amber-800/50 rounded-full"></div></div><p class="text-sm mt-1">Tạp chất kết tủa<br>RNA trong dịch nổi</p></div></div></div></div>
+                    <div class="p-4 border rounded-lg"><h3 class="text-xl font-semibold text-gray-800 border-l-4 border-green-500 pl-3">3. Liên kết RNA với màng Silica</h3><p class="mt-2 text-gray-700">Sự hiện diện của <strong>muối hỗn loạn (GuSCN)</strong> và <strong>ethanol</strong> tạo ra môi trường có độ phân cực thấp, cho phép RNA mang điện tích âm liên kết với bề mặt silica mang điện tích dương thông qua các "cầu cation" (ví dụ: Na⁺, K⁺).</p><div class="illustration-container"><h4 class="font-semibold text-center text-gray-700 mb-2">Minh họa: RNA bám vào màng Silica</h4><div class="flex items-center justify-center gap-2 md:gap-4"><div class="text-center"><div class="p-2 bg-yellow-100 rounded">RNA + Muối + Cồn</div></div><div class="arrow-icon">→</div><div class="text-center"><div class="silica-surface rounded-lg"><div class="rna-strand w-2 h-5 absolute bottom-0 left-1/4"></div><div class="rna-strand w-2 h-5 absolute bottom-0 left-1/2"></div><div class="rna-strand w-2 h-5 absolute bottom-0 left-3/4"></div></div><p class="text-sm mt-1">RNA bám vào màng silica</p></div></div></div></div>
+                    <div class="p-4 border rounded-lg"><h3 class="text-xl font-semibold text-gray-800 border-l-4 border-purple-500 pl-3">4. Rửa và Thu nhận RNA (Elution)</h3><p class="mt-2 text-gray-700">Các bước rửa (WB1, WB2) dùng cồn để giữ RNA bám trên cột và loại bỏ tạp chất. Cuối cùng, khi thêm <strong>nước (hoặc đệm EB ít muối)</strong>, môi trường phân cực cao sẽ hydrat hóa RNA, phá vỡ liên kết và rửa trôi RNA tinh sạch ra khỏi cột.</p><div class="illustration-container"><h4 class="font-semibold text-center text-gray-700 mb-2">Minh họa: Rửa và Thu nhận RNA</h4><div class="flex items-center justify-center gap-2 md:gap-4"><div class="text-center"><div class="silica-surface rounded-lg flex justify-around"><div class="rna-strand w-2 h-5 absolute bottom-0 left-1/4"></div><div class="impurity-particle absolute top-1 left-1/2"></div><div class="rna-strand w-2 h-5 absolute bottom-0 left-3/4"></div></div><p class="text-sm mt-1">Trước khi rửa</p></div><div class="arrow-icon">→</div><div class="text-center"><div class="silica-surface rounded-lg relative"><div class="rna-strand w-2 h-5 absolute -top-8 left-1/2" style="animation: none; transform: translateY(-10px);"></div></div><p class="text-sm mt-1">RNA được thu nhận</p></div></div></div></div>
+                </div>
+            </section>
+            <!-- Tools & Timers Section -->
+            <section id="tools" class="content-section bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold mb-4 text-[#0077b6]">7. Công cụ & Hẹn giờ</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Left Column: Timers & Converters -->
+                    <div>
+                        <div class="mb-8">
+                            <h3 class="text-xl font-semibold mb-3 text-gray-800">Đồng hồ hẹn giờ</h3>
+                            <div class="bg-gray-50 p-4 rounded-lg text-center">
+                                <div id="timer-display" class="timer-display mb-4">00:00</div>
+                                <div class="flex flex-wrap justify-center gap-2">
+                                    <button onclick="startTimer(10 * 60)" class="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600">Ủ 10 phút</button>
+                                    <button onclick="startTimer(3 * 60)" class="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600">Ủ 3 phút</button>
+                                    <button onclick="startTimer(2 * 60)" class="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600">Ủ 2 phút</button>
+                                    <button onclick="stopTimer()" class="bg-red-500 text-white px-4 py-2 rounded-md hover:bg-red-600">Dừng</button>
+                                </div>
+                            </div>
+                        </div>
+                         <!-- Unit Converter -->
+                        <div>
+                             <h3 class="text-xl font-semibold mb-3 text-gray-800">Công cụ chuyển đổi đơn vị</h3>
+                             <div class="bg-gray-50 p-4 rounded-lg space-y-4">
+                                 <div>
+                                     <label class="text-sm font-medium">Chuyển đổi</label>
+                                     <select id="unit-type" class="w-full p-2 border rounded mt-1">
+                                         <option value="concentration">Nồng độ (Molarity)</option>
+                                         <option value="mass">Khối lượng (Mass)</option>
+                                         <option value="volume">Thể tích (Volume)</option>
+                                     </select>
+                                 </div>
+                                 <div class="flex items-center gap-2">
+                                     <input type="number" id="unit-input" class="w-full p-2 border rounded" placeholder="Giá trị">
+                                     <select id="unit-from" class="p-2 border rounded"></select>
+                                     <span class="font-bold">→</span>
+                                     <select id="unit-to" class="p-2 border rounded"></select>
+                                 </div>
+                                 <button onclick="convertUnits()" class="w-full bg-purple-600 text-white text-sm px-3 py-2 rounded hover:bg-purple-700">Chuyển đổi</button>
+                                 <p id="unit-result" class="text-sm mt-2 font-bold text-center text-purple-800 h-5"></p>
+                             </div>
+                        </div>
+                    </div>
+                    <!-- Right Column: Calculators -->
+                    <div class="space-y-8">
+                        <div>
+                            <h3 class="text-xl font-semibold mb-3 text-gray-800">Công cụ tính toán nhanh</h3>
+                            <div class="space-y-6">
+                                <!-- Dilution Calculator -->
+                                <div class="bg-gray-50 p-4 rounded-lg">
+                                    <h4 class="font-semibold mb-2">Tính toán pha loãng (C1V1 = C2V2)</h4>
+                                    <div class="grid grid-cols-2 gap-2 text-sm">
+                                        <div><label>C1 (Nồng độ gốc):</label><input type="number" id="c1" class="w-full p-1 border rounded"></div>
+                                        <div><label>V1 (Thể tích gốc):</label><input type="number" id="v1" class="w-full p-1 border rounded"></div>
+                                        <div><label>C2 (Nồng độ cuối):</label><input type="number" id="c2" class="w-full p-1 border rounded"></div>
+                                        <div><label>V2 (Thể tích cuối):</label><input type="number" id="v2" class="w-full p-1 border rounded"></div>
+                                    </div>
+                                    <button onclick="calculateDilution()" class="mt-2 bg-green-600 text-white text-sm px-3 py-1 rounded hover:bg-green-700">Tính</button>
+                                    <p id="dilution-result" class="text-sm mt-2 font-medium"></p>
+                                </div>
+                                <!-- Molarity Calculator -->
+                                <div class="bg-gray-50 p-4 rounded-lg">
+                                    <h4 class="font-semibold mb-2">Tính nồng độ Molarity</h4>
+                                    <div class="grid grid-cols-1 gap-2 text-sm">
+                                        <div><label>Khối lượng (grams):</label><input type="number" id="mass" class="w-full p-1 border rounded"></div>
+                                        <div><label>KL Phân tử (g/mol):</label><input type="number" id="mw" class="w-full p-1 border rounded"></div>
+                                        <div><label>Thể tích (liters):</label><input type="number" id="vol_liters" class="w-full p-1 border rounded"></div>
+                                    </div>
+                                    <button onclick="calculateMolarity()" class="mt-2 bg-green-600 text-white text-sm px-3 py-1 rounded hover:bg-green-700">Tính</button>
+                                    <p id="molarity-result" class="text-sm mt-2 font-medium"></p>
+                                </div>
+                                <!-- Total RNA Calculator -->
+                                <div class="bg-gray-50 p-4 rounded-lg">
+                                    <h4 class="font-semibold mb-2">Tính tổng lượng RNA thu được</h4>
+                                    <div class="grid grid-cols-1 gap-2 text-sm">
+                                        <div><label>Nồng độ (ng/µl):</label><input type="number" id="rna-conc" class="w-full p-1 border rounded"></div>
+                                        <div><label>Thể tích (µl):</label><input type="number" id="rna-vol" class="w-full p-1 border rounded"></div>
+                                    </div>
+                                    <button onclick="calculateTotalRNA()" class="mt-2 bg-green-600 text-white text-sm px-3 py-1 rounded hover:bg-green-700">Tính</button>
+                                    <p id="total-rna-result" class="text-sm mt-2 font-medium"></p>
+                                </div>
+                                <!-- NEW: Oligo Resuspension Calculator -->
+                                <div class="bg-gray-50 p-4 rounded-lg">
+                                    <h4 class="font-semibold mb-2">Tính toán pha loãng mồi (Oligo)</h4>
+                                    <div class="grid grid-cols-1 gap-2 text-sm">
+                                        <div><label>Lượng mồi (nmol):</label><input type="number" id="oligo-nmol" class="w-full p-1 border rounded"></div>
+                                        <div><label>Nồng độ gốc mong muốn (µM):</label><input type="number" id="oligo-conc" class="w-full p-1 border rounded" value="100"></div>
+                                    </div>
+                                    <button onclick="calculateOligoResuspension()" class="mt-2 bg-green-600 text-white text-sm px-3 py-1 rounded hover:bg-green-700">Tính</button>
+                                    <p id="oligo-result" class="text-sm mt-2 font-medium"></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Primer Analysis Tool -->
+                        <div>
+                            <h3 class="text-xl font-semibold mb-3 text-gray-800">Công cụ phân tích Primer</h3>
+                            <div class="bg-gray-50 p-4 rounded-lg space-y-4">
+                                <div>
+                                    <label for="primer-sequence" class="text-sm font-medium">Nhập chuỗi Primer (5' → 3')</label>
+                                    <textarea id="primer-sequence" rows="3" class="w-full p-2 border rounded mt-1 font-mono" placeholder="ATGC..."></textarea>
+                                </div>
+                                <button onclick="analyzePrimer()" class="w-full bg-indigo-600 text-white text-sm px-3 py-2 rounded hover:bg-indigo-700">Phân Tích</button>
+                                <div id="primer-result" class="text-sm mt-2 space-y-2"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Master Mix Calculator (Full Width) -->
+                 <div class="mt-8 pt-8 border-t">
+                    <h3 class="text-xl font-semibold mb-3 text-gray-800">Công cụ tính Master Mix</h3>
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                            <div>
+                                <label for="mm-reactions" class="text-sm font-medium">Số lượng phản ứng</label>
+                                <input type="number" id="mm-reactions" value="10" class="w-full p-2 border rounded mt-1">
+                            </div>
+                            <div>
+                                <label for="mm-extra" class="text-sm font-medium">Lượng dư (%)</label>
+                                <input type="number" id="mm-extra" value="10" class="w-full p-2 border rounded mt-1">
+                            </div>
+                            <div>
+                                <label for="mm-total-vol" class="text-sm font-medium">Tổng thể tích/pư (µL)</label>
+                                <input type="number" id="mm-total-vol" value="20" class="w-full p-2 border rounded mt-1">
+                            </div>
+                        </div>
+                        <div id="mm-reagents-container" class="space-y-2 mb-4">
+                            <!-- Reagent rows will be added here -->
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="addReagentRow()" class="bg-gray-600 text-white text-sm px-3 py-1 rounded hover:bg-gray-700">Thêm hóa chất</button>
+                            <button onclick="calculateMasterMix()" class="bg-blue-600 text-white text-sm px-3 py-2 rounded hover:bg-blue-700">Tính toán Master Mix</button>
+                        </div>
+                        <div id="mm-result" class="mt-4"></div>
+                    </div>
+                </div>
+            </section>
+            <!-- Troubleshooting Section -->
+            <section id="troubleshooting" class="content-section bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold mb-4 text-[#0077b6]">8. Xử lý sự cố thường gặp</h2>
+                <p class="mb-6 text-gray-700">Tham khảo các vấn đề, nguyên nhân và giải pháp dưới đây để khắc phục các sự cố trong quá trình thí nghiệm.</p>
+                <div class="space-y-4" id="accordion-troubleshooting"></div>
+            </section>
+            <!-- Interpretation Section -->
+            <section id="interpretation" class="content-section bg-white p-6 rounded-lg shadow-md">
+                 <h2 class="text-2xl font-bold mb-4 text-[#0077b6]">9. Diễn giải Kết quả & Tiêu chuẩn Chất lượng (QC)</h2>
+                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-xl font-semibold mb-3 text-gray-800">Giải thích các chỉ số đo quang phổ</h3>
+                        <div class="space-y-4">
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <h4 class="font-bold text-gray-700">Tỷ lệ A260/A280</h4>
+                                <p class="text-sm text-gray-600 mt-1">Dùng để đánh giá độ tinh sạch của nucleic acid so với protein. Nucleic acid hấp thụ cực đại ở 260nm, trong khi protein (cụ thể là các amino acid thơm) hấp thụ ở 280nm.</p>
+                                <ul class="list-disc list-inside text-sm mt-2 space-y-1">
+                                    <li><strong class="text-green-700">Tỷ lệ lý tưởng: ~2.0 - 2.2</strong> cho RNA tinh sạch.</li>
+                                    <li><strong class="text-yellow-700">Tỷ lệ thấp (&lt; 1.8):</strong> Chỉ ra sự nhiễm protein. Cần cẩn thận hơn ở bước loại bỏ tạp chất (ly giải, thêm PRP buffer).</li>
+                                </ul>
+                            </div>
+                             <div class="bg-gray-50 p-4 rounded-lg">
+                                <h4 class="font-bold text-gray-700">Tỷ lệ A260/A230</h4>
+                                <p class="text-sm text-gray-600 mt-1">Dùng để đánh giá độ tinh sạch so với các hợp chất hữu cơ khác như phenol, muối guanidine, polysaccharides, vốn hấp thụ mạnh ở 230nm.</p>
+                                <ul class="list-disc list-inside text-sm mt-2 space-y-1">
+                                    <li><strong class="text-green-700">Tỷ lệ lý tưởng: > 2.0</strong>.</li>
+                                    <li><strong class="text-yellow-700">Tỷ lệ thấp (&lt; 2.0):</strong> Chỉ ra sự nhiễm các hóa chất từ đệm ly giải hoặc đệm rửa. Đảm bảo các bước rửa được thực hiện đúng cách, đặc biệt là bước ly tâm khô để loại bỏ hoàn toàn ethanol.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-semibold mb-3 text-gray-800">Thư viện hình ảnh điện di gel mẫu</h3>
+                        <div class="space-y-4">
+                            <div class="text-center p-4 border rounded-lg">
+                                <h4 class="font-semibold">RNA tổng số chất lượng tốt</h4>
+                                <svg class="w-full h-32 bg-gray-800 rounded-md mt-2" viewBox="0 0 200 100">
+                                    <line x1="30" y1="20" x2="170" y2="20" stroke="#4a5568" stroke-width="1"/>
+                                    <rect x="70" y="30" width="60" height="8" fill="#a7f3d0" rx="2"/>
+                                    <text x="100" y="45" font-size="8" fill="white" text-anchor="middle">28S rRNA</text>
+                                    <rect x="75" y="55" width="50" height="6" fill="#a7f3d0" rx="2"/>
+                                    <text x="100" y="68" font-size="8" fill="white" text-anchor="middle">18S rRNA</text>
+                                </svg>
+                                <p class="text-xs mt-2 text-gray-600">Hai vạch 28S và 18S rRNA sáng, rõ nét. Vạch 28S có cường độ sáng gấp đôi vạch 18S.</p>
+                            </div>
+                             <div class="text-center p-4 border rounded-lg">
+                                <h4 class="font-semibold">RNA bị phân hủy (degrade)</h4>
+                                <svg class="w-full h-32 bg-gray-800 rounded-md mt-2" viewBox="0 0 200 100">
+                                     <defs>
+                                        <linearGradient id="smearGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                                          <stop offset="0%" style="stop-color:#fef3c7;stop-opacity:0" />
+                                          <stop offset="50%" style="stop-color:#fde68a;stop-opacity:0.5" />
+                                          <stop offset="100%" style="stop-color:#fcd34d;stop-opacity:0" />
+                                        </linearGradient>
+                                      </defs>
+                                      <rect x="80" y="25" width="40" height="60" fill="url(#smearGradient)" />
+                                </svg>
+                                <p class="text-xs mt-2 text-gray-600">Không thấy vạch rRNA rõ nét, thay vào đó là một vệt mờ kéo dài từ trên xuống dưới.</p>
+                            </div>
+                             <div class="text-center p-4 border rounded-lg">
+                                <h4 class="font-semibold">Nhiễm DNA genome</h4>
+                                <svg class="w-full h-32 bg-gray-800 rounded-md mt-2" viewBox="0 0 200 100">
+                                    <rect x="85" y="15" width="30" height="5" fill="#e9d5ff" rx="1" opacity="0.7"/>
+                                    <text x="100" y="27" font-size="8" fill="white" text-anchor="middle">gDNA</text>
+                                    <rect x="70" y="30" width="60" height="8" fill="#a7f3d0" rx="2"/>
+                                    <rect x="75" y="55" width="50" height="6" fill="#a7f3d0" rx="2"/>
+                                </svg>
+                                <p class="text-xs mt-2 text-gray-600">Ngoài các vạch rRNA, có một vạch mờ, kích thước lớn nằm ở phía trên gần giếng.</p>
+                            </div>
+                        </div>
+                    </div>
+                 </div>
+            </section>
+            <!-- Safety Section -->
+            <section id="safety" class="content-section bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold mb-4 text-[#0077b6]">10. An toàn hóa chất</h2>
+                <p class="mb-6 text-gray-700">Chọn một hóa chất từ danh sách bên trái để xem thông tin an toàn và các biểu tượng cảnh báo nguy hiểm tương ứng.</p>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="md:col-span-1 bg-gray-50 p-4 rounded-lg border">
+                        <h3 class="font-semibold mb-3 text-gray-800">Danh sách hóa chất</h3>
+                        <ul id="chemical-list" class="space-y-1"></ul>
+                    </div>
+                    <div id="chemical-details" class="md:col-span-2 p-4 rounded-lg flex items-center justify-center bg-gray-50 border min-h-[200px]">
+                         <p class="text-gray-500">Vui lòng chọn một hóa chất để xem chi tiết.</p>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Results Section -->
+            <section id="results" class="content-section bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold mb-4 text-[#0077b6]">11. Ghi nhận kết quả & Sổ tay thí nghiệm</h2>
+                <p class="mb-6 text-gray-700">Nhập thông tin và dữ liệu kết quả vào bảng dưới đây. Các nhận xét và cảnh báo sẽ được tự động tạo ra. Sau khi hoàn tất, nhấn nút "Tải xuống" để lưu file.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 bg-gray-50 p-4 rounded-lg">
+                    <div>
+                        <label for="ten-mau" class="block text-sm font-medium text-gray-700">Tên dự án/thí nghiệm</label>
+                        <input type="text" id="ten-mau" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label for="mo-ta" class="block text-sm font-medium text-gray-700">Người thực hiện</label>
+                        <input type="text" id="mo-ta" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label for="ngay-test" class="block text-sm font-medium text-gray-700">Ngày thực hiện</label>
+                        <input type="date" id="ngay-test" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <div id="results-table-container" class="mb-6">
+                    <table id="results-table" class="w-full text-sm text-left text-gray-500">
+                        <thead class="text-xs text-gray-700 uppercase">
+                            <tr>
+                                <th>STT</th>
+                                <th>Tên mẫu</th>
+                                <th>Ký hiệu mã hóa</th>
+                                <th>Hàm lượng RNA (ng/µl)</th>
+                                <th>A260/A280</th>
+                                <th>A260/A230</th>
+                                <th class="min-w-[300px]">Nhận xét & Gợi ý</th>
+                            </tr>
+                        </thead>
+                        <tbody id="results-table-body">
+                           <!-- Rows will be generated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-4 flex justify-start items-center mb-6">
+                     <button id="add-row-btn" class="bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300 transition duration-300">Thêm dòng</button>
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                         <label for="experiment-log" class="block text-lg font-semibold text-gray-800">Sổ tay Thí nghiệm (Ghi chú)</label>
+                         <!-- NEW: Quick Note Button -->
+                         <button id="quick-note-btn" class="bg-cyan-500 text-white text-sm font-bold py-1 px-3 rounded-lg hover:bg-cyan-600 transition duration-300">Thêm Ghi chú nhanh</button>
+                    </div>
+                    <textarea id="experiment-log" rows="6" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" placeholder="Ghi lại những quan sát hoặc thay đổi cụ thể trong quá trình thực hiện. Ví dụ: Mẫu lá chè rất nhớt, khó hút; Ly tâm khô 5 phút thay vì 3 phút..."></textarea>
+                </div>
+
+                <div class="mt-6 flex justify-end">
+                     <button id="download-excel-btn" class="bg-green-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-green-700 transition duration-300">Tải xuống file Excel</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // --- DATA ---
+    const appData = {
+        chemicals: {
+            "PRL Buffer": { function: "Phá vỡ màng tế bào, màng nhân và vô hoạt enzyme RNase.", components: [ { name: "Tris-HCl", value: 0.12114, unit: "g", baseVolume: 10, concentration: "100 mM", stockPrep: "Pha Stock 1M (121.14g/L, pH 8.0). Hút 1ml cho 10ml buffer." }, { name: "EDTA", value: 0.09306, unit: "g", baseVolume: 10, concentration: "25 mM", stockPrep: "Pha Stock 0.5M (186.1g/L, pH 8.0). Hút 0.5ml cho 10ml buffer." }, { name: "NaCl", value: 0.2922, unit: "g", baseVolume: 10, concentration: "500 mM", stockPrep: "Pha Stock 5M (292.2g/L). Hút 1ml cho 10ml buffer." }, { name: "PVP-40", value: 0.4, unit: "g", baseVolume: 10, concentration: "4% (w/v)", stockPrep: "Pha Stock 20% (20g/100ml). Hút 2ml cho 10ml buffer." }, { name: "SDS", value: 0.2, unit: "g", baseVolume: 10, concentration: "2% (w/v)", stockPrep: "Pha Stock 20% (20g/100ml). Hút 1ml cho 10ml buffer." }, { name: "β-mercaptoethanol", value: 1, unit: "%", baseVolume: 10, concentration: "1%", stockPrep: "Thêm 100µl trực tiếp vào 10ml buffer ngay trước khi dùng." } ] },
+            "PRP Buffer": { function: "Loại bỏ protein và polysaccharides.", components: [ { name: "Guanidine Thiocyanate", value: 3.54, unit: "g", baseVolume: 10, concentration: "3 M", stockPrep: "Cân trực tiếp." }, { name: "KCl", value: 1.118, unit: "g", baseVolume: 10, concentration: "1.5 M", stockPrep: "Cân trực tiếp." }, { name: "Ammonium chloride", value: 0.160, unit: "g", baseVolume: 10, concentration: "0.3 M", stockPrep: "Cân trực tiếp." }, { name: "Potassium acetate", value: 0.294, unit: "g", baseVolume: 10, concentration: "0.3 M", stockPrep: "Pha Stock 3M (294.4g/L, pH 5.5). Hút 1ml cho 10ml buffer." } ] },
+            "WB1 Buffer": { function: "Loại bỏ protein và các tạp chất còn sót lại.", components: [ { name: "Stock WB1 Buffer", value: 6.3, unit: "ml", baseVolume: 10, concentration: "-", stockPrep: "Pha Stock WB1 theo công thức bên dưới." }, { name: "Ethanol", value: 3.7, unit: "ml", baseVolume: 10, concentration: "37%", stockPrep: "Hút 3.7ml thêm vào 6.3ml Stock WB1." } ], stock_components: { name: "Stock WB1 Buffer", instructions: "Pha các hóa chất dưới đây thành dung dịch Stock WB1. Sau đó, để pha WB1 Buffer sử dụng, hút 6.3ml dung dịch stock này và thêm 3.7ml Ethanol tuyệt đối.", components: [ { name: "Guanidine Thiocyanate", value: 3.8, unit: "g", baseVolume: 10, concentration: "3.2 M", stockPrep: "Cân trực tiếp." }, { name: "NaCl", value: 0.278, unit: "g", baseVolume: 10, concentration: "0.475 M", stockPrep: "Pha Stock 5M (292.2g/L). Hút 0.95ml cho 10ml stock." }, { name: "Potassium acetate", value: 0.049, unit: "g", baseVolume: 10, concentration: "50 mM", stockPrep: "Pha Stock 3M (294.4g/L, pH 5.5). Hút 0.167ml cho 10ml stock." }, { name: "Tris-HCl", value: 0.1, unit: "ml", baseVolume: 10, concentration: "10 mM", stockPrep: "Pha Stock 1M (121.14g/L, pH 7.5). Hút 0.1ml cho 10ml stock." }, { name: "Nước RNase-free", value: 10, unit: "ml", baseVolume: 10, concentration: "-", stockPrep: "Thêm vừa đủ 10ml." } ] } },
+            "WB2 Buffer": { function: "Loại bỏ muối và các tạp chất ion.", components: [ { name: "Tris-HCl", value: 0.1, unit: "ml", baseVolume: 10, concentration: "10 mM", stockPrep: "Pha Stock 1M (121.14g/L, pH 7.5). Hút 0.1ml cho 10ml buffer." }, { name: "Ethanol", value: 8, unit: "ml", baseVolume: 10, concentration: "80%", stockPrep: "Hút 8ml." }, { name: "Nước RNase-free", value: 1.9, unit: "ml", baseVolume: 10, concentration: "-", stockPrep: "Hút 1.9ml." } ] },
+            "EB Buffer": { function: "Rửa trôi và thu hồi RNA tinh sạch từ màng silica.", components: [ { name: "Tris-HCl", value: 0.1, unit: "ml", baseVolume: 10, concentration: "10 mM", stockPrep: "Pha Stock 1M (121.14g/L, pH 8.0). Hút 0.1ml cho 10ml buffer." }, { name: "Nước RNase-free", value: 9.9, unit: "ml", baseVolume: 10, concentration: "-", stockPrep: "Hút 9.9ml." } ] }
+        },
+        procedureSteps: [
+            { step: 1, title: "Chuẩn bị và Nghiền mẫu", details: "Nghiền 50-100 mg mẫu thực vật trong nitơ lỏng. Cân và cho vào tube sạch, giữ lạnh.", purpose: "Phá vỡ cơ học vách tế bào cứng chắc. Nitơ lỏng làm giòn mô và vô hoạt ngay lập tức enzyme RNase." },
+            { step: 2, title: "Ly giải tế bào", details: "Thêm 450 µl PRL Buffer. Vortex mạnh 1-2 phút. Ủ 10 phút ở nhiệt độ phòng. Ly tâm 13,000 rpm, 5 phút, 4°C.", purpose: "Phá vỡ màng tế bào/nhân, giải phóng RNA và biến tính các protein (đặc biệt là RNase)." },
+            { step: 3, title: "Loại bỏ Tạp chất", details: "Thu dịch trong (~400 µl). Thêm thể tích tương đương PRP Buffer. Đảo nhẹ, ủ 1 phút. Ly tâm 13,000 rpm, 3 phút, 4°C.", purpose: "Kết tủa chọn lọc protein và polysaccharides, trong khi RNA vẫn hòa tan trong dung dịch." },
+            { step: 4, title: "Chuẩn bị gắn cột", details: "Thu dịch trong (~700 µl). Thêm 0.5 thể tích Ethanol 100% (~350 µl), mix nhẹ nhàng.", purpose: "Tạo môi trường cồn và muối cao để chuẩn bị cho việc liên kết RNA vào màng silica." },
+            { step: 5, title: "Gắn RNA và Rửa", details: "Chuyển hỗn hợp vào cột silica, ly tâm 1 phút. Rửa với 600 µl WB1 Buffer. Rửa 2 lần với 600 µl WB2 Buffer.", purpose: "RNA liên kết vào màng. Các bước rửa loại bỏ protein, muối và các tạp chất khác." },
+            { step: 6, title: "Ly tâm khô", details: "Ly tâm cột rỗng ở 13,000 rpm trong 3 phút.", purpose: "Loại bỏ hoàn toàn ethanol còn sót lại, vốn có thể ức chế các phản ứng downstream." },
+            { step: 7, title: "Thu nhận RNA", details: "Chuyển cột vào ống sạch. Nhỏ 30-50 µl Nước RNase-free hoặc EB Buffer. Ủ 2 phút. Ly tâm 2 phút để thu RNA.", purpose: "Dung dịch ít muối phá vỡ liên kết, rửa trôi RNA tinh sạch ra khỏi màng. Bảo quản ở -80°C." }
+        ],
+        safetyData: {
+            "Tris-HCl": { supplier: "Biobasic", cas: "1185-53-1", pictograms: [], storage: "Bảo quản ở nhiệt độ phòng, nơi khô ráo.", ppe: "Găng tay nitrile, kính bảo hộ, áo choàng phòng thí nghiệm." },
+            "EDTA": { supplier: "Biobasic", cas: "6381-92-6", pictograms: ["exclamation_mark"], storage: "Bảo quản ở nhiệt độ phòng.", ppe: "Găng tay nitrile, kính bảo hộ.", notes: "Gây kích ứng mắt nghiêm trọng (H319)." },
+            "NaCl": { supplier: "Merck", cas: "7647-14-5", pictograms: [], storage: "Bảo quản ở nhiệt độ phòng.", ppe: "Găng tay, kính bảo hộ.", notes: "Thường được coi là an toàn." },
+            "PVP-40": { supplier: "Biobasic", cas: "9003-39-8", pictograms: ["exclamation_mark"], storage: "Bảo quản ở nhiệt độ phòng.", ppe: "Găng tay, kính bảo hộ. Sử dụng khẩu trang nếu hóa chất ở dạng bột để tránh hít phải.", notes: "Có thể gây kích ứng đường hô hấp (H335)." },
+            "SDS": { supplier: "Biobasic", cas: "151-21-3", pictograms: ["exclamation_mark", "health_hazard", "corrosion"], storage: "Bảo quản ở nhiệt độ phòng.", ppe: "Găng tay, kính bảo hộ, khẩu trang chống bụi.", notes: "Gây tổn thương mắt nghiêm trọng (H318), có hại nếu nuốt phải (H302), gây kích ứng da (H315)." },
+            "Guanidine Thiocyanate": { supplier: "Biobasic", cas: "593-84-0", pictograms: ["exclamation_mark", "corrosion", "environment", "skull_crossbones"], storage: "Bảo quản ở nhiệt độ phòng, nơi khô ráo, tránh xa axit.", ppe: "Găng tay chống hóa chất (nitrile), kính bảo hộ, áo lab. **Thực hiện trong tủ hút khí độc.**", notes: "Rất độc khi nuốt phải (H300+H310+H330). Tiếp xúc với axit giải phóng khí rất độc (EUH032). Gây bỏng da và tổn thương mắt nghiêm trọng (H314). Có hại cho sinh vật dưới nước (H412)." },
+            "Ammonium chloride": { supplier: "Merck", cas: "12125-02-9", pictograms: ["exclamation_mark", "skull_crossbones"], storage: "Bảo quản ở nhiệt độ phòng.", ppe: "Găng tay, kính bảo hộ.", notes: "Có hại nếu nuốt phải (H302), gây kích ứng mắt nghiêm trọng (H319)." },
+            "Potassium acetate": { supplier: "Biobasic", cas: "127-08-2", pictograms: [], storage: "Bảo quản ở nhiệt độ phòng.", ppe: "Găng tay, kính bảo hộ.", notes: "Ít gây nguy hiểm." },
+            "Ethanol": { supplier: "Merck", cas: "64-17-5", pictograms: ["flammable", "exclamation_mark"], storage: "Bảo quản ở nơi thoáng mát, tránh xa nguồn lửa.", ppe: "Găng tay, kính bảo hộ. Làm việc ở nơi thông thoáng.", notes: "Chất lỏng và hơi rất dễ cháy (H225). Gây kích ứng mắt nghiêm trọng (H319)." },
+            "β-mercaptoethanol": { supplier: "Sigma-Aldrich (tham khảo)", cas: "60-24-2", pictograms: ["skull_crossbones", "corrosion", "health_hazard", "environment"], storage: "Bảo quản ở nơi thoáng mát, thông gió tốt, đậy kín.", ppe: "Găng tay chống hóa chất (nitrile), kính bảo hộ hóa học che kín, áo choàng phòng thí nghiệm. **BẮT BUỘC thực hiện trong tủ hút khí độc.**", notes: "Độc khi nuốt, hít phải hoặc tiếp xúc với da (H301, H331, H310). Gây bỏng da và tổn thương mắt nghiêm trọng (H314). Rất độc đối với sinh vật dưới nước (H400)." }
+        },
+        troubleshootingData: [
+            { 
+                problem: "Hàm lượng RNA thu được thấp.",
+                causes: [
+                    "Lượng mẫu ban đầu không đủ.",
+                    "Mẫu nghiền chưa mịn, ly giải không hoàn toàn.",
+                    "Nhiễm RNase từ dụng cụ, hóa chất hoặc trong quá trình thao tác.",
+                    "Sử dụng ethanol không đúng nồng độ.",
+                    "Thu nhận RNA không hiệu quả (elution)."
+                ],
+                solutions: [
+                    "Tăng lượng mẫu ban đầu (nếu có thể).",
+                    "Đảm bảo mẫu được nghiền thành bột mịn trong nitơ lỏng.",
+                    "Sử dụng dụng cụ, đầu tip, tube đã được xử lý RNase-free. Thao tác nhanh và giữ lạnh.",
+                    "Kiểm tra lại nồng độ ethanol (tuyệt đối).",
+                    "Ủ ấm EB Buffer ở 65°C trước khi cho vào cột. Ủ 2-5 phút trên cột trước khi ly tâm."
+                ]
+            },
+            { 
+                problem: "Tỷ lệ A260/A280 thấp (< 1.8).",
+                causes: [
+                    "Nhiễm protein.",
+                    "Sử dụng pH của nước hoặc EB buffer quá thấp."
+                ],
+                solutions: [
+                    "Tránh hút phải cặn tủa protein sau bước ly giải với PRP buffer.",
+                    "Giảm lượng mẫu ban đầu nếu mẫu quá giàu protein.",
+                    "Đảm bảo EB Buffer có pH từ 7.0 - 8.5."
+                ]
+            },
+            { 
+                problem: "Tỷ lệ A260/A230 thấp (< 2.0).",
+                causes: [
+                    "Nhiễm muối Guanidine Thiocyanate từ đệm ly giải/rửa.",
+                    "Nhiễm polysaccharides (thường gặp ở mẫu thực vật).",
+                    "Nhiễm phenol (nếu có sử dụng).",
+                    "Rửa cột không hiệu quả."
+                ],
+                solutions: [
+                    "Đảm bảo không còn giọt dung dịch nào bám trên thành tube trước khi chuyển dịch nổi.",
+                    "Thực hiện đúng và đủ các bước rửa với WB1 và WB2.",
+                    "Đảm bảo bước ly tâm khô (3 phút) được thực hiện để loại bỏ hoàn toàn ethanol, giúp rửa trôi muối hiệu quả hơn."
+                ]
+            },
+            { 
+                problem: "RNA bị phân hủy (degrade) khi chạy điện di.",
+                causes: [
+                    "Nhiễm RNase trong quá trình tách chiết hoặc sau khi thu nhận.",
+                    "Mẫu ban đầu đã bị phân hủy trước khi xử lý.",
+                    "Hệ thống điện di (gel, buffer) bị nhiễm RNase."
+                ],
+                solutions: [
+                    "Tuân thủ nghiêm ngặt các điều kiện RNase-free.",
+                    "Xử lý mẫu ngay sau khi thu hoạch hoặc bảo quản đúng cách (-80°C hoặc nitơ lỏng).",
+                    "Sử dụng buffer và nước pha gel mới, vệ sinh buồng điện di bằng các chất xử lý RNase."
+                ]
+            },
+            { 
+                problem: "Cột silica bị tắc trong quá trình ly tâm.",
+                causes: [
+                    "Ly giải không hoàn toàn, còn nhiều mảnh vỡ tế bào.",
+                    "Hút phải cặn tủa sau bước ly giải.",
+                    "Lượng mẫu ban đầu quá nhiều."
+                ],
+                solutions: [
+                    "Ly tâm lại dịch ly giải ở tốc độ cao hơn (14,000 rpm, 5 phút) và cẩn thận hút dịch nổi.",
+                    "Giảm lượng mẫu khởi đầu.",
+                    "Nếu cột bị tắc, có thể chuyển dung dịch sang một cột mới và tiếp tục ly tâm."
+                ]
+            }
+        ],
+        inventoryData: [], // Dữ liệu này sẽ được nạp từ Google Sheets
+        unitOptions: {
+            concentration: { 'M': 1, 'mM': 1e-3, 'µM': 1e-6, 'nM': 1e-9 },
+            mass: { 'g': 1, 'mg': 1e-3, 'µg': 1e-6, 'ng': 1e-9 },
+            volume: { 'L': 1, 'ml': 1e-3, 'µl': 1e-6 }
+        },
+        equipmentData: {
+            "Cân phân tích": {
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-600"><path d="M20 4H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path><path d="M12 14.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"></path><path d="M6 7h.01"></path><path d="M18 7h.01"></path><path d="M10 20h4"></path></svg>`,
+                role: "Cân chính xác khối lượng mẫu thực vật ban đầu (50-100 mg) và các hóa chất dạng rắn khi pha dung dịch.",
+                usage: "Đảm bảo cân được đặt trên mặt phẳng ổn định, đã hiệu chuẩn. Sử dụng giấy cân sạch hoặc tube eppendorf đã được trừ bì (tare) để cân mẫu."
+            },
+            "Máy ly tâm lạnh": {
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-600"><path d="M2 12A10 10 0 1 1 12 22v-2a8 8 0 1 0-8-8"></path><path d="M12 12v.01"></path><path d="m16.5 13.5-4-4"></path><path d="m13.5 16.5-4-4"></path><path d="m16.5 16.5-4-4"></path></svg>`,
+                role: "Tách các pha lỏng-rắn trong quy trình (ví dụ: loại bỏ mảnh vỡ tế bào, tủa protein). Nhiệt độ 4°C giúp bảo vệ RNA khỏi sự phân hủy của RNase.",
+                usage: "Cài đặt nhiệt độ 4°C trước khi bắt đầu. Luôn đặt các tube đối xứng và cân bằng về khối lượng. Vặn chặt nắp rotor trước khi chạy. Tuân thủ tốc độ và thời gian ly tâm cho từng bước."
+            },
+            "Máy lắc Vortex": {
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-600"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="M12 12l4.39-4.39"></path><path d="M12 12l-4.39 4.39"></path><path d="M12 12l-4.39-4.39"></path><path d="M12 12l4.39 4.39"></path></svg>`,
+                role: "Trộn đều mẫu với các dung dịch đệm (ví dụ: PRL buffer) để đảm bảo quá trình ly giải và phản ứng diễn ra hoàn toàn.",
+                usage: "Giữ chặt nắp tube. Áp đáy tube vào đầu lắc cao su và bật máy. Vortex với tốc độ cao nhưng trong thời gian ngắn (1-2 phút) để tránh làm gãy nát RNA."
+            },
+            "Block nhiệt": {
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-600"><path d="M12 22a2 2 0 0 0 2-2v-7.343a6 6 0 0 0-1.757-4.243L12 8l-2.243.243A6 6 0 0 0 8 12.657V20a2 2 0 0 0 2 2z"></path><path d="M8 4h8"></path><path d="M10 2h4"></path><path d="M12 8v2"></path></svg>`,
+                role: "(Tùy chọn) Dùng để ủ ấm EB Buffer hoặc nước RNase-free ở 65°C trước bước thu nhận, giúp tăng hiệu suất thu hồi RNA.",
+                usage: "Cài đặt nhiệt độ mong muốn. Đặt tube chứa dung dịch vào block và ủ trong vài phút trước khi sử dụng."
+            },
+            "Bộ Micropipette": {
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-600"><path d="M19.38 2.62a1 1 0 0 1 1.25.25l1.5 2.5a1 1 0 0 1-.63 1.63l-2.5.5a1 1 0 0 1-1-.5L17.5 4.5a1 1 0 0 1 .38-.88l1.5-1z"></path><path d="m14 8 5 5"></path><path d="M7.5 16.5 13 11l-5-5-5.5 5.5a4.95 4.95 0 0 0 0 7z"></path></svg>`,
+                role: "Hút và chuyển các thể tích nhỏ, chính xác của dung dịch (đệm, cồn, mẫu RNA) trong suốt quy trình.",
+                usage: "Chọn pipette có thang đo phù hợp. Sử dụng đầu tip có màng lọc (filter tip) và đã được chứng nhận RNase-free. Nhấn piston đến nấc thứ nhất để hút và đến nấc thứ hai để đẩy hết dung dịch. Thay tip mới sau mỗi lần hút dung dịch khác nhau."
+            },
+            "Tủ an toàn/PCR": {
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-600"><path d="M12 22a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2h-1a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2Z"></path><path d="M16 22a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2h-1a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2Z"></path><path d="M4 4h2"></path><path d="M2 8h4"></path><path d="M20 4h-2"></path><path d="M18 8h4"></path></svg>`,
+                role: "Cung cấp một môi trường làm việc sạch, không có RNase để tránh nhiễm chéo và phân hủy mẫu RNA.",
+                usage: "Lau sạch bề mặt làm việc bằng dung dịch khử RNase (RNase AWAY) và cồn 70% trước và sau khi sử dụng. Bật đèn UV trong 15-30 phút trước khi bắt đầu. Hạn chế các cử động không cần thiết bên trong tủ."
+            },
+            "Máy đo quang phổ": {
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-600"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>`,
+                role: "Đo nồng độ và đánh giá độ tinh sạch của mẫu RNA thu được thông qua các chỉ số hấp thụ quang ở bước sóng 260nm, 280nm và 230nm.",
+                usage: "Lau sạch bệ đo. Dùng 1-2 µl dung dịch đệm (EB Buffer) để làm mẫu trắng (blank). Lau khô và dùng 1-2 µl mẫu RNA để đo. Ghi lại các chỉ số nồng độ, A260/280 và A260/230."
+            }
+        },
+        consumablesData: [
+            "Găng tay không bột, RNase-free",
+            "Ống eppendorf 1.5ml & 2.0ml, RNase-free",
+            "Đầu tip có màng lọc (10, 20, 200, 1000 µl), RNase-free",
+            "Cột silica chuyên dụng cho RNA",
+            "Ống thu (Collection tubes)",
+            "Chày và cối sứ (đã hấp khử trùng và xử lý RNase)",
+            "Nitơ lỏng"
+        ]
+    };
+    const ghsPictograms = {
+        corrosion: `<svg class="ghs-pictogram" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g stroke="red" stroke-width="6" fill="none"><path d="M5,95 L95,95 L50,5 Z" /></g><g stroke="black" stroke-width="2.5" fill="black"><rect x="20" y="70" width="25" height="5"/><rect x="55" y="70" width="25" height="5"/><path d="M 25,65 l 0,-15 l -10,0 l 0,15 z m 10,0 l 0,-15" /><path d="M 60,65 l 0,-15 l -10,0 l 0,15 z m 10,0 l 0,-15" /><path d="M 30,25 l 10,10 l 10,-10 l 0,20 l -20,0 z" /><path d="M 40,45 l 0,5" /><path d="m 20,75 l 5,5 m 5,-5 l 5,5 m 5,-5 l 5,5" /><path d="m 55,75 l 5,5 m 5,-5 l 5,5 m 5,-5 l 5,5" /></g></svg>`,
+        environment: `<svg class="ghs-pictogram" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g stroke="red" stroke-width="6" fill="none"><path d="M5,95 L95,95 L50,5 Z" /></g><g stroke="black" stroke-width="2.5" fill="none"><path d="M 50,25 l -25,30 l 15,0 l -15,20 l 30,0 l -5,-20 l 15,0 z" /><path d="m 60,60 c 5,5 10,5 15,0 c 5,-5 5,-10 0,-15 c -5,-5 -10,-5 -15,0" /><path d="m 62,58 l 3,-3 m 5,0 l 3,3 m -3,-3 v 8" /></g></svg>`,
+        exclamation_mark: `<svg class="ghs-pictogram" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g stroke="red" stroke-width="6" fill="none"><path d="M5,95 L95,95 L50,5 Z" /></g><text x="50" y="70" font-size="60" text-anchor="middle" font-weight="bold" fill="black">!</text></svg>`,
+        flammable: `<svg class="ghs-pictogram" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g stroke="red" stroke-width="6" fill="none"><path d="M5,95 L95,95 L50,5 Z" /></g><g stroke="black" stroke-width="2.5" fill="none"><path d="m 40,85 h 30" /><path d="m 35,75 c 0,-20 40,-20 40,0 c 0,10 -10,10 -10,10 s 10,0 10,10 c 0,10 -40,10 -40,0 c 0,-10 10,-10 10,-10 s -10,0 -10,-10 z" /><path d="m 45,60 c 0,-15 20,-15 20,0 c 0,10 -15,10 -15,15" /></g></svg>`,
+        health_hazard: `<svg class="ghs-pictogram" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g stroke="red" stroke-width="6" fill="none"><path d="M5,95 L95,95 L50,5 Z" /></g><g stroke="black" stroke-width="2.5" fill="black"><circle cx="50" cy="45" r="10"/><path d="M 50,55 v 30" /><path d="M 35,60 h 30" /><path d="M 35,70 h 30" /><path d="M 35,80 h 30" /><path d="M 50,85 l -10,10" /><path d="M 50,85 l 10,10" /></g></svg>`,
+        skull_crossbones: `<svg class="ghs-pictogram" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g stroke="red" stroke-width="6" fill="none"><path d="M5,95 L95,95 L50,5 Z" /></g><g stroke="black" stroke-width="2.5" fill="black"><circle cx="50" cy="40" r="15"/><path d="M 40,55 h 20 v 10 h -20 z" /><path d="M 40,65 v 5 h 5 v -5 z" /><path d="M 55,65 v 5 h -5 v -5 z" /><path d="M 30,75 l 40,15" /><path d="M 70,75 l -40,15" /></g><g stroke="black" stroke-width="2.5" fill="black" stroke-linecap="round"><path d="M 40,40 a 5,5 0 0,1 0,10 a 5,5 0 0,1 0,-10" /><path d="M 60,40 a 5,5 0 0,1 0,10 a 5,5 0 0,1 0,-10" /></g></svg>`
+    };
+
+    // --- DOM ELEMENTS ---
+    const tabs = document.querySelectorAll('.nav-button');
+    const sections = document.querySelectorAll('.content-section');
+    const accordionChemicals = document.getElementById('accordion-chemicals');
+    const accordionTroubleshooting = document.getElementById('accordion-troubleshooting');
+    const procedureContainer = document.getElementById('procedure-steps');
+    const volumeCalculator = document.getElementById('volume-calculator');
+    const chemicalList = document.getElementById('chemical-list');
+    const chemicalDetails = document.getElementById('chemical-details');
+    const equipmentList = document.getElementById('equipment-list');
+    const equipmentDetails = document.getElementById('equipment-details');
+    const consumablesList = document.getElementById('consumables-list');
+    const resultsTableBody = document.getElementById('results-table-body');
+    const addRowBtn = document.getElementById('add-row-btn');
+    const downloadExcelBtn = document.getElementById('download-excel-btn');
+    const timerDisplay = document.getElementById('timer-display');
+    const inventoryTableBody = document.getElementById('inventory-table-body');
+    const inventorySearch = document.getElementById('inventory-search');
+    const quickNoteBtn = document.getElementById('quick-note-btn');
+    let timerInterval;
+
+    // --- RENDER FUNCTIONS ---
+    function renderChemicals(targetVolume = 10) {
+        accordionChemicals.innerHTML = Object.entries(appData.chemicals).map(([name, data]) => {
+            const renderTableRows = (components, volume) => {
+                return components.map(comp => {
+                    let value;
+                    const scale = volume / comp.baseVolume;
+                    if (comp.stockPrep && comp.stockPrep.startsWith("Thêm") && comp.stockPrep.includes("trực tiếp")) {
+                         value = comp.stockPrep;
+                    } else {
+                         const calculatedValue = (comp.value * scale).toFixed(4).replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
+                        value = `${calculatedValue} ${comp.unit}`;
+                    }
+                    return `<tr class="bg-white border-b"><td class="px-4 py-2 font-medium text-gray-900">${comp.name}</td><td class="px-4 py-2">${value}</td><td class="px-4 py-2">${comp.concentration}</td><td class="px-4 py-2 text-sm text-gray-600">${comp.stockPrep}</td></tr>`;
+                }).join('');
+            };
+            let stockTableHtml = '';
+            if (data.stock_components) {
+                stockTableHtml = `<div class="mt-4 text-sm bg-blue-50 p-3 rounded-md text-blue-800"><p class="font-bold mb-2">Hướng dẫn pha ${name}:</p><p class="mb-3">${data.stock_components.instructions}</p><p class="font-semibold mb-2">Công thức pha ${data.stock_components.name} (cho ${targetVolume}ml):</p><table class="w-full text-left text-gray-600 bg-white rounded-md"><thead class="text-xs text-gray-700 uppercase bg-gray-100"><tr><th scope="col" class="px-4 py-2">Hóa chất</th><th scope="col" class="px-4 py-2">Lượng</th><th scope="col" class="px-4 py-2">Nồng độ cuối</th><th scope="col" class="px-4 py-2">Cách pha Stock & Sử dụng</th></tr></thead><tbody>${renderTableRows(data.stock_components.components, targetVolume)}</tbody></table></div>`;
+            }
+            return `<div class="border border-gray-200 rounded-lg"><button class="accordion-header w-full flex justify-between items-center p-4 text-left font-semibold text-gray-800 bg-gray-50 hover:bg-gray-100 rounded-lg"><span>${name}</span><span class="transform transition-transform duration-300">▼</span></button><div class="accordion-content px-4"><div class="py-4 border-t"><p class="italic text-gray-600 mb-4">${data.function}</p><table class="w-full text-sm text-left text-gray-600"><thead class="text-xs text-gray-700 uppercase bg-gray-100"><tr><th scope="col" class="px-4 py-2">Hóa chất</th><th scope="col" class="px-4 py-2">Lượng cho ${targetVolume} ml</th><th scope="col" class="px-4 py-2">Nồng độ cuối</th><th scope="col" class="px-4 py-2">Cách pha Stock & Sử dụng</th></tr></thead><tbody>${renderTableRows(data.components, targetVolume)}</tbody></table>${stockTableHtml}</div></div></div>`;
+        }).join('');
+    }
+
+    function renderProcedure() {
+        procedureContainer.innerHTML = appData.procedureSteps.map(item => `<div class="step-card bg-white rounded-lg shadow-md border-l-4 border-gray-300"><div class="p-4 flex items-start space-x-4"><input type="checkbox" class="mt-1.5 h-5 w-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer flex-shrink-0"><div class="flex-grow"><h3 class="step-title font-bold text-lg text-gray-800">${item.step}. ${item.title}</h3><p class="text-gray-600 mt-1">${item.details}</p><div class="accordion-content"><div class="mt-3 pt-3 border-t text-sm bg-gray-50 p-3 rounded-md"><p class="font-semibold text-gray-700">Mục đích:</p><p class="text-gray-600">${item.purpose}</p></div></div></div><button class="details-toggle p-1 text-gray-500 hover:text-gray-800 flex-shrink-0"><span class="transform transition-transform duration-300 inline-block">▼</span></button></div></div>`).join('');
+    }
+
+    function renderTroubleshooting() {
+        accordionTroubleshooting.innerHTML = appData.troubleshootingData.map(item => {
+            const causesList = item.causes.map(cause => `<li class="text-gray-600">${cause}</li>`).join('');
+            const solutionsList = item.solutions.map(solution => `<li class="text-green-700">${solution}</li>`).join('');
+            return `
+                <div class="border border-gray-200 rounded-lg">
+                    <button class="accordion-header w-full flex justify-between items-center p-4 text-left font-semibold text-gray-800 bg-red-50 hover:bg-red-100 rounded-lg">
+                        <span>${item.problem}</span>
+                        <span class="transform transition-transform duration-300">▼</span>
+                    </button>
+                    <div class="accordion-content px-4">
+                        <div class="py-4 border-t grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <h4 class="font-semibold text-yellow-800 mb-2">Nguyên nhân tiềm ẩn</h4>
+                                <ul class="list-disc list-inside space-y-1 text-sm">${causesList}</ul>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-green-800 mb-2">Giải pháp đề xuất</h4>
+                                <ul class="list-disc list-inside space-y-1 text-sm">${solutionsList}</ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+        }).join('');
+    }
+
+    function renderSafety() {
+        chemicalList.innerHTML = Object.keys(appData.safetyData).map(name => `<li><a class="chemical-list-item block" data-chemical="${name}">${name}</a></li>`).join('');
+        
+        document.querySelectorAll('.chemical-list-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                const chemicalName = e.target.dataset.chemical;
+                const data = appData.safetyData[chemicalName];
+
+                document.querySelectorAll('.chemical-list-item').forEach(i => i.classList.remove('active'));
+                e.target.classList.add('active');
+
+                if (data) {
+                    const pictogramsHtml = data.pictograms.length > 0
+                        ? data.pictograms.map(p => ghsPictograms[p] || '').join('')
+                        : '<p class="text-gray-500 text-sm">Không có cảnh báo nguy hiểm đặc biệt.</p>';
+                    
+                    chemicalDetails.innerHTML = `
+                        <div class="w-full space-y-4">
+                            <div>
+                                <h4 class="text-xl font-bold text-gray-800">${chemicalName}</h4>
+                                <div class="text-sm text-gray-500">
+                                    <span><strong>Hãng:</strong> ${data.supplier}</span> | 
+                                    <span><strong>Mã CAS:</strong> ${data.cas}</span>
+                                </div>
+                            </div>
+                            <div>
+                                <h5 class="font-semibold text-gray-700 mb-2">Cảnh báo nguy hiểm (GHS)</h5>
+                                <div class="flex flex-wrap gap-4 min-h-[90px] items-center p-2 bg-white rounded border">${pictogramsHtml}</div>
+                            </div>
+                             <div>
+                                <h5 class="font-semibold text-gray-700">Trang bị bảo hộ cá nhân (PPE)</h5>
+                                <p class="text-gray-600 bg-white p-2 border rounded">${data.ppe}</p>
+                            </div>
+                            <div>
+                                <h5 class="font-semibold text-gray-700">Điều kiện bảo quản</h5>
+                                <p class="text-gray-600 bg-white p-2 border rounded">${data.storage}</p>
+                            </div>
+                             <div class="mt-4">
+                                <h5 class="font-semibold text-gray-700">Lưu ý an toàn</h5>
+                                <p class="text-red-600 text-sm bg-white p-2 border rounded">${data.notes}</p>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+        });
+    }
+
+    function renderEquipment() {
+        equipmentList.innerHTML = Object.keys(appData.equipmentData).map(name => `<li><a class="equipment-list-item block" data-equipment="${name}">${name}</a></li>`).join('');
+        consumablesList.innerHTML = appData.consumablesData.map(item => `<li>${item}</li>`).join('');
+        
+        document.querySelectorAll('.equipment-list-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                const equipmentName = e.target.dataset.equipment;
+                const data = appData.equipmentData[equipmentName];
+
+                document.querySelectorAll('.equipment-list-item').forEach(i => i.classList.remove('active'));
+                e.target.classList.add('active');
+
+                if (data) {
+                    equipmentDetails.innerHTML = `
+                        <div class="w-full space-y-4 text-left">
+                            <div class="flex items-center gap-4">
+                                ${data.icon}
+                                <h4 class="text-xl font-bold text-gray-800">${equipmentName}</h4>
+                            </div>
+                            <div>
+                                <h5 class="font-semibold text-gray-700">Vai trò trong quy trình</h5>
+                                <p class="text-gray-600 bg-white p-2 border rounded mt-1 text-sm">${data.role}</p>
+                            </div>
+                            <div>
+                                <h5 class="font-semibold text-gray-700">Hướng dẫn sử dụng</h5>
+                                <p class="text-gray-600 bg-white p-2 border rounded mt-1 text-sm">${data.usage}</p>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+        });
+    }
+
+    // --- INVENTORY FUNCTIONS ---
+    function renderInventory(filter = '') {
+        const lowerCaseFilter = filter.toLowerCase();
+        const filteredData = appData.inventoryData.filter(item => 
+            item.name.toLowerCase().includes(lowerCaseFilter) ||
+            (item.cas && item.cas.toLowerCase().includes(lowerCaseFilter)) ||
+            (item.code && item.code.toLowerCase().includes(lowerCaseFilter))
+        );
+
+        if (filteredData.length === 0 && appData.inventoryData.length > 0) {
+             inventoryTableBody.innerHTML = `<tr><td colspan="9" class="text-center p-4">Không tìm thấy hóa chất.</td></tr>`;
+             return;
+        }
+
+        inventoryTableBody.innerHTML = filteredData.map(item => {
+            let statusClass, statusText;
+            const currentStock = parseInt(item.current, 10);
+            const lowStockThreshold = 2; // Mặc định ngưỡng tồn kho thấp là 2
+
+            if (isNaN(currentStock) || currentStock <= 0) {
+                statusClass = 'status-red';
+                statusText = 'Hết hàng';
+            } else if (currentStock <= lowStockThreshold) {
+                statusClass = 'status-yellow';
+                statusText = 'Sắp hết';
+            } else {
+                statusClass = 'status-green';
+                statusText = 'Còn hàng';
+            }
+
+            return `
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="p-3 font-medium text-gray-700">${item.code}</td>
+                    <td class="p-3 font-semibold">${item.name}</td>
+                    <td class="p-3 text-gray-600">${item.cas || 'N/A'}</td>
+                    <td class="p-3 text-gray-600">${item.supplier}</td>
+                    <td class="p-3 text-gray-600">${item.unit}</td>
+                    <td class="p-3 text-right text-gray-800">${new Intl.NumberFormat('vi-VN').format(item.price)}</td>
+                    <td class="p-3 text-center font-semibold text-lg">${item.current}</td>
+                    <td class="p-3 text-center"><span class="status-badge ${statusClass}">${statusText}</span></td>
+                    <td class="p-3 text-center text-gray-600">${item.location || 'N/A'}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    async function fetchInventoryData() {
+        const sheetId = '1rI6K4x0V1-2sHhgF4onffcxrldtHnpQdX3JZA89LK5I';
+        const sheetName = 'Sheet1';
+        const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&sheet=${sheetName}`;
+        
+        inventoryTableBody.innerHTML = `<tr><td colspan="9" class="text-center p-4">Đang tải dữ liệu tồn kho...</td></tr>`;
+
+        try {
+            const response = await fetch(url);
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
+            }
+            let text = await response.text();
+            
+            const jsonString = text.match(/google\.visualization\.Query\.setResponse\((.*)\)/s)[1];
+            const data = JSON.parse(jsonString);
+
+            if (data.table.rows.length > 0) { 
+                appData.inventoryData = data.table.rows.map(row => {
+                    const cells = row.c;
+                    return {
+                        code:       cells[0] ? cells[0].v : '',
+                        name:       cells[1] ? cells[1].v : '',
+                        cas:        cells[2] ? cells[2].v : '',
+                        supplier:   cells[3] ? cells[3].v : '',
+                        unit:       cells[4] ? cells[4].v : '',
+                        price:      cells[5] ? (cells[5].v || 0) : 0,
+                        current:    cells[6] ? cells[6].v : 0,
+                        location:   cells[8] ? cells[8].v : ''
+                    };
+                });
+                renderInventory();
+            } else {
+                 inventoryTableBody.innerHTML = `<tr><td colspan="9" class="text-center p-4">Không có dữ liệu trong file Google Sheets.</td></tr>`;
+            }
+        } catch (error) {
+            console.error('Error fetching inventory data:', error);
+            inventoryTableBody.innerHTML = `<tr><td colspan="9" class="text-center p-4 text-red-600">Lỗi khi tải dữ liệu. Vui lòng kiểm tra lại đường link, tên trang tính và quyền chia sẻ của file Google Sheets (phải được đặt là "Bất kỳ ai có đường liên kết").</td></tr>`;
+        }
+    }
+
+    // --- RESULTS SECTION LOGIC (UPDATED) ---
+    function updateRowFeedback(row) {
+        const cells = row.cells;
+        const concentrationCell = cells[3];
+        const ratio280Cell = cells[4];
+        const ratio230Cell = cells[5];
+        const commentCell = cells[6];
+
+        const concentration = parseFloat(concentrationCell.innerText);
+        const ratio280 = parseFloat(ratio280Cell.innerText);
+        const ratio230 = parseFloat(ratio230Cell.innerText);
+
+        let comments = [];
+        let isGood = true;
+
+        // Reset styles
+        concentrationCell.classList.remove('quality-low', 'quality-warn');
+        ratio280Cell.classList.remove('quality-low', 'quality-warn');
+        ratio230Cell.classList.remove('quality-low', 'quality-warn');
+
+        // 1. Check Concentration
+        if (!isNaN(concentration)) {
+            if (concentration < 50) {
+                comments.push('<li><strong class="text-yellow-700">Nồng độ thấp (&lt;50 ng/µl):</strong> Hiệu suất thấp. Nguyên nhân: lượng mẫu ít, ly giải không hoàn toàn, hoặc RNase phân hủy.</li>');
+                concentrationCell.classList.add('quality-warn');
+                isGood = false;
+            } else if (concentration > 500) {
+                comments.push('<li><strong class="text-blue-700">Nồng độ cao (&gt;500 ng/µl):</strong> Rất tốt. Cân nhắc pha loãng cho các ứng dụng downstream.</li>');
+            }
+        }
+
+        // 2. Check A260/A280 Ratio
+        if (!isNaN(ratio280)) {
+            if (ratio280 < 1.9) {
+                comments.push('<li><strong class="text-red-700">A260/280 thấp (&lt;1.9):</strong> Nhiễm protein. Nguyên nhân: hút phải cặn tủa, ly giải không đủ mạnh.</li>');
+                ratio280Cell.classList.add('quality-low');
+                isGood = false;
+            } else if (ratio280 > 2.2) {
+                comments.push('<li><strong class="text-yellow-700">A260/280 cao (&gt;2.2):</strong> Có thể do pH của dung môi quá kiềm hoặc sai số khi đo blank.</li>');
+                ratio280Cell.classList.add('quality-warn');
+                isGood = false;
+            }
+        }
+
+        // 3. Check A260/A230 Ratio
+        if (!isNaN(ratio230)) {
+            if (ratio230 < 2.0) {
+                comments.push('<li><strong class="text-red-700">A260/230 thấp (&lt;2.0):</strong> Nhiễm hóa chất. Nguyên nhân: sót muối Guanidine, polysaccharides, hoặc ethanol. Cần tối ưu bước rửa và ly tâm khô.</li>');
+                ratio230Cell.classList.add('quality-low');
+                isGood = false;
+            } else if (ratio230 > 2.5) {
+                 comments.push('<li><strong class="text-yellow-700">A260/230 cao (&gt;2.5):</strong> Có thể do sai số khi đo blank hoặc dụng cụ đo không sạch.</li>');
+                ratio230Cell.classList.add('quality-warn');
+                isGood = false;
+            }
+        }
+        
+        if (isGood && (!isNaN(concentration) || !isNaN(ratio280) || !isNaN(ratio230))) {
+            commentCell.innerHTML = '<span class="text-xs text-green-600 font-semibold">✅ Đạt chất lượng tốt cho các ứng dụng downstream.</span>';
+        } else if (comments.length > 0) {
+            commentCell.innerHTML = `<ul class="text-xs space-y-1">${comments.join('')}</ul>`;
+        } else {
+            commentCell.innerHTML = '';
+        }
+    }
+
+
+    function createResultRow(stt) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td contenteditable="true" class="p-2 border">${stt}</td>
+            <td contenteditable="true" class="p-2 border"></td>
+            <td contenteditable="true" class="p-2 border"></td>
+            <td contenteditable="true" class="p-2 border"></td>
+            <td contenteditable="true" class="p-2 border"></td>
+            <td contenteditable="true" class="p-2 border"></td>
+            <td class="p-2 border comment-cell text-xs" style="white-space: normal;"></td>
+        `;
+        return tr;
+    }
+
+    function renderResultsTable(rowCount = 15) {
+        resultsTableBody.innerHTML = '';
+        for (let i = 1; i <= rowCount; i++) {
+            resultsTableBody.appendChild(createResultRow(i));
+        }
+    }
+
+    addRowBtn.addEventListener('click', () => {
+        const newRowCount = resultsTableBody.rows.length + 1;
+        resultsTableBody.appendChild(createResultRow(newRowCount));
+    });
+    
+    resultsTableBody.addEventListener('input', (e) => {
+        if (e.target.tagName === 'TD') {
+            // Use a timeout to allow the innerText to update before processing
+            setTimeout(() => {
+                const row = e.target.parentElement;
+                updateRowFeedback(row);
+            }, 0);
+        }
+    });
+
+    quickNoteBtn.addEventListener('click', () => {
+        const logTextarea = document.getElementById('experiment-log');
+        const now = new Date();
+        const timestamp = `[${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}] - `;
+        const currentText = logTextarea.value;
+        logTextarea.value = timestamp + "\n" + currentText;
+        logTextarea.focus();
+    });
+
+    downloadExcelBtn.addEventListener('click', () => {
+        const wb = XLSX.utils.book_new();
+        
+        const data = [];
+        data.push(["Tên dự án/thí nghiệm:", document.getElementById('ten-mau').value]);
+        data.push(["Người thực hiện:", document.getElementById('mo-ta').value]);
+        data.push(["Ngày thực hiện:", document.getElementById('ngay-test').value]);
+        data.push([]); 
+
+        const headerRow = [];
+        document.querySelectorAll('#results-table thead th').forEach(th => headerRow.push(th.innerText));
+        data.push(headerRow);
+
+        resultsTableBody.querySelectorAll('tr').forEach(row => {
+            const rowData = [];
+            row.querySelectorAll('td').forEach(cell => {
+                // For comment cell, get the text content without HTML tags
+                const value = cell.classList.contains('comment-cell') ? cell.innerText : cell.innerHTML;
+                const cleanValue = value.replace(/<[^>]*>/g, " ").replace(/\s+/g, ' ').trim();
+                const numValue = parseFloat(cleanValue);
+                rowData.push(!isNaN(numValue) && cleanValue === numValue.toString() ? numValue : cleanValue);
+            });
+            if (rowData.slice(1, -1).some(cell => cell !== '')) { // Check if row is not empty (excluding STT and comment)
+                 data.push(rowData);
+            }
+        });
+
+        const ws_results = XLSX.utils.aoa_to_sheet(data);
+        ws_results['!cols'] = [ { wch: 5 }, { wch: 20 }, { wch: 20 }, { wch: 25 }, { wch: 15 }, { wch: 15 }, { wch: 50 } ];
+        XLSX.utils.book_append_sheet(wb, ws_results, "Kết Quả Tách Chiết");
+
+        const logText = document.getElementById('experiment-log').value;
+        const log_data = [
+            ["Sổ tay Thí nghiệm (Ghi chú)"],
+            [logText]
+        ];
+        const ws_log = XLSX.utils.aoa_to_sheet(log_data);
+        ws_log['!merges'] = [{ s: { r: 1, c: 0 }, e: { r: 10, c: 10 } }];
+        ws_log['!cols'] = [{ wch: 100 }];
+        XLSX.utils.book_append_sheet(wb, ws_log, "Sổ tay Thí nghiệm");
+
+        const fileName = `KetQua_RNA_${document.getElementById('ten-mau').value || 'ThíNghiệm'}_${new Date().toISOString().slice(0,10)}.xlsx`;
+        XLSX.writeFile(wb, fileName);
+    });
+
+    // --- EVENT LISTENERS ---
+    function setupEventListeners() {
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const target = tab.getAttribute('data-tab');
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                sections.forEach(s => { s.classList.remove('active'); s.style.display = 'none'; });
+                const activeSection = document.getElementById(target);
+                activeSection.classList.add('active');
+                activeSection.style.display = 'block';
+
+                if (target === 'inventory' && appData.inventoryData.length === 0) {
+                    fetchInventoryData();
+                }
+            });
+        });
+        document.body.addEventListener('click', function(event) {
+            if (event.target.matches('.accordion-header, .accordion-header *')) {
+                const button = event.target.closest('.accordion-header');
+                const content = button.nextElementSibling;
+                const icon = button.querySelector('span:last-child');
+                if (content.style.maxHeight) {
+                    content.style.maxHeight = null;
+                    icon.style.transform = 'rotate(0deg)';
+                } else {
+                    content.style.maxHeight = content.scrollHeight + "px";
+                    icon.style.transform = 'rotate(180deg)';
+                }
+            }
+            if (event.target.matches('.details-toggle, .details-toggle *')) {
+                const button = event.target.closest('.details-toggle');
+                const card = button.closest('.p-4');
+                const content = card.querySelector('.accordion-content');
+                const icon = button.querySelector('span');
+                if (content.style.maxHeight) {
+                    content.style.maxHeight = null;
+                    icon.style.transform = 'rotate(0deg)';
+                } else {
+                    content.style.maxHeight = content.scrollHeight + "px";
+                    icon.style.transform = 'rotate(180deg)';
+                }
+            }
+        });
+        procedureContainer.addEventListener('change', (e) => {
+            if (e.target.type === 'checkbox') {
+                const card = e.target.closest('.step-card');
+                card.classList.toggle('completed', e.target.checked);
+            }
+        });
+        volumeCalculator.addEventListener('input', () => {
+            const volume = parseFloat(volumeCalculator.value) || 10;
+            renderChemicals(volume);
+        });
+
+        inventorySearch.addEventListener('input', (e) => {
+            renderInventory(e.target.value);
+        });
+        
+        document.getElementById('unit-type').addEventListener('change', updateUnitOptions);
+    }
+    
+    // --- INITIAL RENDER ---
+    renderChemicals();
+    renderProcedure();
+    renderTroubleshooting();
+    renderSafety();
+    renderEquipment();
+    renderResultsTable();
+    fetchInventoryData(); 
+    setupEventListeners();
+    updateUnitOptions(); // Initialize unit converter options
+    addReagentRow(true); // Add initial rows for Master Mix calculator
+    addReagentRow();
+    addReagentRow();
+});
+
+// --- TOOLS & TIMERS SCRIPT (GLOBAL SCOPE) ---
+let timerInterval;
+let audioContext;
+
+function playSound() {
+    if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(440, audioContext.currentTime); // A4 note
+    gainNode.gain.setValueAtTime(0.5, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 1);
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 1);
+}
+
+function startTimer(duration) {
+    clearInterval(timerInterval);
+    let timer = duration;
+    const display = document.getElementById('timer-display');
+    
+    const updateDisplay = () => {
+        const minutes = parseInt(timer / 60, 10);
+        const seconds = parseInt(timer % 60, 10);
+        display.textContent = `${minutes < 10 ? "0" : ""}${minutes}:${seconds < 10 ? "0" : ""}${seconds}`;
+    };
+    
+    updateDisplay();
+
+    timerInterval = setInterval(() => {
+        timer--;
+        updateDisplay();
+        if (timer < 0) {
+            clearInterval(timerInterval);
+            display.textContent = "Hết giờ!";
+            playSound();
+        }
+    }, 1000);
+}
+
+function stopTimer() {
+    clearInterval(timerInterval);
+    document.getElementById('timer-display').textContent = "00:00";
+}
+
+// --- PASSWORD PROTECTION ---
+function checkChemicalPassword() {
+    const passwordInput = document.getElementById('chemical-password-input');
+    const errorP = document.getElementById('password-error');
+    if (passwordInput.value === '2001') {
+        document.getElementById('chemical-password-prompt').style.display = 'none';
+        document.getElementById('chemical-content').style.display = 'block';
+        errorP.textContent = '';
+    } else {
+        errorP.textContent = 'Mật khẩu không đúng. Vui lòng thử lại.';
+        passwordInput.value = '';
+    }
+}
+
+// --- CALCULATORS ---
+function calculateDilution() {
+    const c1 = parseFloat(document.getElementById('c1').value);
+    const v1 = parseFloat(document.getElementById('v1').value);
+    const c2 = parseFloat(document.getElementById('c2').value);
+    const v2 = parseFloat(document.getElementById('v2').value);
+    const resultEl = document.getElementById('dilution-result');
+    
+    const inputs = [c1, v1, c2, v2];
+    const emptyCount = inputs.filter(isNaN).length;
+
+    if (emptyCount !== 1) {
+        resultEl.textContent = "Vui lòng nhập 3 trong 4 giá trị.";
+        resultEl.className = 'text-sm mt-2 font-medium text-red-600';
+        return;
+    }
+    
+    let result = '';
+    if (isNaN(v1)) result = `V1 = ${(c2 * v2) / c1} (đơn vị)`;
+    else if (isNaN(c1)) result = `C1 = ${(c2 * v2) / v1} (đơn vị)`;
+    else if (isNaN(v2)) result = `V2 = ${(c1 * v1) / c2} (đơn vị)`;
+    else if (isNaN(c2)) result = `C2 = ${(c1 * v1) / v2} (đơn vị)`;
+    
+    resultEl.textContent = `Kết quả: ${result}`;
+    resultEl.className = 'text-sm mt-2 font-medium text-green-700';
+}
+
+function calculateMolarity() {
+    const mass = parseFloat(document.getElementById('mass').value);
+    const mw = parseFloat(document.getElementById('mw').value);
+    const volume = parseFloat(document.getElementById('vol_liters').value);
+    const resultEl = document.getElementById('molarity-result');
+
+    if (isNaN(mass) || isNaN(mw) || isNaN(volume) || volume === 0) {
+        resultEl.textContent = "Vui lòng nhập đủ thông tin.";
+        resultEl.className = 'text-sm mt-2 font-medium text-red-600';
+        return;
+    }
+    const molarity = mass / (mw * volume);
+    resultEl.textContent = `Nồng độ: ${molarity.toFixed(4)} M`;
+    resultEl.className = 'text-sm mt-2 font-medium text-green-700';
+}
+
+function calculateTotalRNA() {
+    const conc = parseFloat(document.getElementById('rna-conc').value);
+    const vol = parseFloat(document.getElementById('rna-vol').value);
+    const resultEl = document.getElementById('total-rna-result');
+
+    if (isNaN(conc) || isNaN(vol)) {
+        resultEl.textContent = "Vui lòng nhập đủ thông tin.";
+        resultEl.className = 'text-sm mt-2 font-medium text-red-600';
+        return;
+    }
+    const total = conc * vol;
+    resultEl.textContent = `Tổng RNA: ${total.toFixed(2)} ng`;
+    resultEl.className = 'text-sm mt-2 font-medium text-green-700';
+}
+
+// --- NEW CALCULATOR FUNCTIONS ---
+
+// Oligo Resuspension Calculator
+function calculateOligoResuspension() {
+    const nmol = parseFloat(document.getElementById('oligo-nmol').value);
+    const conc = parseFloat(document.getElementById('oligo-conc').value);
+    const resultEl = document.getElementById('oligo-result');
+
+    if (isNaN(nmol) || isNaN(conc) || conc === 0) {
+        resultEl.textContent = "Vui lòng nhập đủ thông tin.";
+        resultEl.className = 'text-sm mt-2 font-medium text-red-600';
+        return;
+    }
+    // Formula: Volume (µL) = Amount (nmol) * 1000 / Concentration (µM)
+    // This is because 1 µM = 1 nmol/mL = 1 pmol/µL, and 1 nmol = 1000 pmol.
+    // So, Volume (µL) = (Amount in pmol) / (Concentration in pmol/µL)
+    // Volume (µL) = (Amount in nmol * 1000) / (Concentration in µM)
+    const volume_uL = (nmol * 1000) / conc;
+    resultEl.textContent = `Thêm ${volume_uL.toFixed(2)} µL dung môi (TE hoặc nước).`;
+    resultEl.className = 'text-sm mt-2 font-medium text-green-700';
+}
+
+
+// Unit Converter
+function updateUnitOptions() {
+    const unitType = document.getElementById('unit-type').value;
+    const fromSelect = document.getElementById('unit-from');
+    const toSelect = document.getElementById('unit-to');
+    const unitOptions = {
+        concentration: ['M', 'mM', 'µM', 'nM'],
+        mass: ['g', 'mg', 'µg', 'ng'],
+        volume: ['L', 'ml', 'µl']
+    };
+    
+    fromSelect.innerHTML = unitOptions[unitType].map(u => `<option value="${u}">${u}</option>`).join('');
+    toSelect.innerHTML = unitOptions[unitType].map(u => `<option value="${u}">${u}</option>`).join('');
+}
+
+function convertUnits() {
+    const unitType = document.getElementById('unit-type').value;
+    const inputValue = parseFloat(document.getElementById('unit-input').value);
+    const fromUnit = document.getElementById('unit-from').value;
+    const toUnit = document.getElementById('unit-to').value;
+    const resultEl = document.getElementById('unit-result');
+
+    if (isNaN(inputValue)) {
+        resultEl.textContent = "Vui lòng nhập giá trị.";
+        return;
+    }
+
+    const factors = {
+        concentration: { 'M': 1, 'mM': 1e-3, 'µM': 1e-6, 'nM': 1e-9 },
+        mass: { 'g': 1, 'mg': 1e-3, 'µg': 1e-6, 'ng': 1e-9 },
+        volume: { 'L': 1, 'ml': 1e-3, 'µl': 1e-6 }
+    };
+
+    const fromFactor = factors[unitType][fromUnit];
+    const toFactor = factors[unitType][toUnit];
+    const result = inputValue * (fromFactor / toFactor);
+    
+    resultEl.textContent = `${result.toExponential(4)} ${toUnit}`;
+}
+
+// Primer Analyzer
+function analyzePrimer() {
+    const sequence = document.getElementById('primer-sequence').value.toUpperCase().replace(/[^ATGC]/g, '');
+    const resultEl = document.getElementById('primer-result');
+
+    if (!sequence) {
+        resultEl.innerHTML = `<p class="text-red-600">Vui lòng nhập chuỗi primer.</p>`;
+        return;
+    }
+
+    const counts = { A: 0, T: 0, G: 0, C: 0 };
+    for (const base of sequence) {
+        counts[base]++;
+    }
+
+    const length = sequence.length;
+    const gcCount = counts.G + counts.C;
+    const atCount = counts.A + counts.T;
+    const gcPercent = ((gcCount / length) * 100).toFixed(2);
+    
+    // Basic Tm formula
+    const tm = (atCount * 2) + (gcCount * 4);
+
+    // Molecular Weight
+    const mw = (counts.A * 313.21) + (counts.T * 304.2) + (counts.G * 329.21) + (counts.C * 289.18) - 61.96;
+
+    // Complement
+    const complementMap = { 'A': 'T', 'T': 'A', 'G': 'C', 'C': 'G' };
+    const complement = [...sequence].map(b => complementMap[b]).join('');
+    const reverseComplement = [...complement].reverse().join('');
+
+    resultEl.innerHTML = `
+        <p><strong>Chiều dài:</strong> ${length} bp</p>
+        <p><strong>GC%:</strong> ${gcPercent}%</p>
+        <p><strong>Tm (nhiệt độ nóng chảy):</strong> ~${tm.toFixed(2)} °C</p>
+        <p><strong>KL Phân tử:</strong> ${mw.toFixed(2)} g/mol</p>
+        <p class="font-mono break-all"><strong>Bổ sung (Complement):</strong> 5'-${complement}-3'</p>
+        <p class="font-mono break-all"><strong>Bổ sung ngược (Rev-Com):</strong> 5'-${reverseComplement}-3'</p>
+    `;
+}
+
+// Master Mix Calculator
+function addReagentRow(isWater = false) {
+    const container = document.getElementById('mm-reagents-container');
+    const div = document.createElement('div');
+    div.className = 'grid grid-cols-12 gap-2 items-center';
+    div.innerHTML = `
+        <input type="text" class="col-span-4 p-1 border rounded text-sm" placeholder="Tên hóa chất" ${isWater ? 'value="Nước (nuclease-free)" readonly' : ''}>
+        <input type="number" class="col-span-2 p-1 border rounded text-sm" placeholder="Stock">
+        <input type="number" class="col-span-2 p-1 border rounded text-sm" placeholder="Final">
+        <select class="col-span-2 p-1 border rounded text-sm">
+            <option value="X">X</option>
+            <option value="mM">mM</option>
+            <option value="uM">µM</option>
+            <option value="ng">ng</option>
+        </select>
+        <div class="col-span-2 flex justify-end">
+            <button onclick="this.parentElement.parentElement.remove()" class="text-red-500 hover:text-red-700 font-bold">✖</button>
+        </div>
+    `;
+    container.appendChild(div);
+}
+
+function calculateMasterMix() {
+    const numReactions = parseFloat(document.getElementById('mm-reactions').value);
+    const extraPercent = parseFloat(document.getElementById('mm-extra').value);
+    const totalVol = parseFloat(document.getElementById('mm-total-vol').value);
+    const resultEl = document.getElementById('mm-result');
+
+    if (isNaN(numReactions) || isNaN(extraPercent) || isNaN(totalVol)) {
+        resultEl.innerHTML = `<p class="text-red-600">Vui lòng nhập đủ thông tin số lượng phản ứng và thể tích.</p>`;
+        return;
+    }
+
+    const multiplier = numReactions * (1 + extraPercent / 100);
+    let calculatedVol = 0;
+    
+    const reagents = [];
+    document.querySelectorAll('#mm-reagents-container > div').forEach(row => {
+        const inputs = row.querySelectorAll('input, select');
+        const name = inputs[0].value;
+        const stock = parseFloat(inputs[1].value);
+        const final = parseFloat(inputs[2].value);
+        
+        if (name && !isNaN(stock) && !isNaN(final) && name.toLowerCase().indexOf('nước') === -1) {
+            const volPerRxn = (final * totalVol) / stock;
+            calculatedVol += volPerRxn;
+            reagents.push({ name, volPerRxn });
+        }
+    });
+
+    const waterVol = totalVol - calculatedVol;
+    if (waterVol < 0) {
+        resultEl.innerHTML = `<p class="text-red-600">Tổng thể tích hóa chất vượt quá thể tích phản ứng. Vui lòng kiểm tra lại.</p>`;
+        return;
+    }
+
+    let tableHTML = `
+        <h4 class="font-semibold mb-2">Kết quả Master Mix (cho ${numReactions} pư + ${extraPercent}% dư)</h4>
+        <table class="w-full text-sm text-left">
+            <thead class="bg-gray-200">
+                <tr>
+                    <th class="p-2">Hóa chất</th>
+                    <th class="p-2 text-right">Thể tích / 1 pư (µL)</th>
+                    <th class="p-2 text-right">Tổng thể tích (µL)</th>
+                </tr>
+            </thead>
+            <tbody>
+    `;
+
+    reagents.forEach(r => {
+        tableHTML += `
+            <tr class="border-b">
+                <td class="p-2 font-medium">${r.name}</td>
+                <td class="p-2 text-right">${r.volPerRxn.toFixed(2)}</td>
+                <td class="p-2 text-right font-bold">${(r.volPerRxn * multiplier).toFixed(2)}</td>
+            </tr>
+        `;
+    });
+    
+    // Add water row
+    tableHTML += `
+        <tr class="border-b bg-blue-50">
+            <td class="p-2 font-medium">Nước (nuclease-free)</td>
+            <td class="p-2 text-right">${waterVol.toFixed(2)}</td>
+            <td class="p-2 text-right font-bold">${(waterVol * multiplier).toFixed(2)}</td>
+        </tr>
+    `;
+
+    // Add total row
+    tableHTML += `
+        <tr class="bg-gray-200">
+            <td class="p-2 font-bold">TỔNG CỘNG</td>
+            <td class="p-2 text-right font-bold">${totalVol.toFixed(2)}</td>
+            <td class="p-2 text-right font-bold">${(totalVol * multiplier).toFixed(2)}</td>
+        </tr>
+    `;
+
+    tableHTML += `</tbody></table>`;
+    resultEl.innerHTML = tableHTML;
+}
+
+</script>
+
+</body>
+</html>
